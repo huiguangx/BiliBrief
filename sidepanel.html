@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>Digest for Bilibili</title>
+  <title>BiliBrief</title>
   <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
@@ -40,7 +40,7 @@
 
   <header class="app-header">
     <div class="app-header-row">
-      <h1 class="app-title">Digest for Bilibili</h1>
+      <h1 class="app-title">BiliBrief</h1>
       <div class="app-actions">
         <button id="refreshBtn" class="icon-btn" title="重新获取字幕（跳过缓存）" aria-label="重新获取字幕">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -151,7 +151,7 @@
       <div id="overviewEmpty" class="state">
         <p class="state-title">生成 AI 概览</p>
         <p class="state-text">
-          把整段字幕交给大模型，产出覆盖全片的章节和 3-5 条金句。
+          把整段字幕交给大模型，整理成一篇覆盖全片的摘要文章和 3-5 条金句。
           需要先在设置页配置 AI 服务。
         </p>
         <div class="state-actions">
@@ -183,8 +183,8 @@
             <button id="reanalyzeBtn" class="ghost-btn">重新生成</button>
           </div>
         </div>
-        <h2 class="section-heading">章节</h2>
-        <div id="chapterList" class="chapter-list"></div>
+        <h2 class="section-heading">内容摘要</h2>
+        <article id="overviewArticle" class="overview-article"></article>
         <h2 class="section-heading">金句</h2>
         <div id="quoteList" class="quote-list"></div>
       </div>

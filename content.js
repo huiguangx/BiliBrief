@@ -1,5 +1,5 @@
 /**
- * Bilibili Digest — content script（B 站播放页）：注入 Digest / 笔记按钮，
+ * BiliBrief — content script（B 站播放页）：注入 BiliBrief / 笔记按钮，
  * n 快捷键记笔记，响应侧边栏的播放器指令。
  *
  * 工具栏选择器是一组候选，全部落空时退化成播放器上的浮动按钮。
@@ -11,7 +11,7 @@
 
   const DEBUG = false;
   const debugLog = (...args) => {
-    if (DEBUG) console.log("[Bilibili Digest]", ...args);
+    if (DEBUG) console.log("[BiliBrief]", ...args);
   };
 
   const OVERLAY_ID = "bili-digest-overlay";
@@ -159,7 +159,7 @@
       : `${BUTTON_BASE}background:#fb7299;margin-left:12px;`;
   }
 
-  // 浮动按钮共用一个纵向容器，否则 Digest 退化成浮动按钮时会和笔记按钮叠在一起。
+  // 浮动按钮共用一个纵向容器，否则 BiliBrief 退化成浮动按钮时会和笔记按钮叠在一起。
   function ensureOverlay() {
     const player = playerContainer();
     if (!player) return null;
@@ -184,7 +184,7 @@
     if (!button) return;
     button.textContent = text;
     setTimeout(() => {
-      if (button.isConnected) button.textContent = "Digest";
+      if (button.isConnected) button.textContent = "BiliBrief";
     }, 2600);
   }
 
@@ -207,8 +207,8 @@
     const button = document.createElement("button");
     button.id = DIGEST_BUTTON_ID;
     button.type = "button";
-    button.textContent = "Digest";
-    button.title = "打开 Digest for Bilibili 侧边栏";
+    button.textContent = "BiliBrief";
+    button.title = "打开 BiliBrief 侧边栏";
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -219,7 +219,7 @@
     if (toolbar) {
       styleButton(button, { floating: false });
       toolbar.appendChild(button);
-      debugLog("Digest 按钮已注入工具栏");
+      debugLog("BiliBrief 按钮已注入工具栏");
       return;
     }
 
@@ -227,7 +227,7 @@
     if (overlay) {
       styleButton(button, { floating: true });
       overlay.appendChild(button);
-      debugLog("工具栏未命中，Digest 按钮退化为浮动按钮");
+      debugLog("工具栏未命中，BiliBrief 按钮退化为浮动按钮");
     }
   }
 

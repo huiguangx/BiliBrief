@@ -156,9 +156,7 @@ const SEGMENTS = [
 ];
 
 const ANALYSIS = {
-  chapters: [
-    { timestamp: "0:00", timestampSeconds: 0, title: "开场", summary: "讲了开场" },
-  ],
+  summary: "这是一篇连贯的视频摘要。",
   keyQuotes: [{ timestamp: "0:05", timestampSeconds: 5, quote: "一句金句" }],
 };
 
@@ -191,6 +189,20 @@ test("缓存里带着概览时，进来就直接展示，不用再点一次生�
   );
   assert.equal(ctx.el("overviewEmpty").hidden, true);
   assert.deepEqual(ctx.state.analysis, ANALYSIS);
+  assert.equal(ctx.el("overviewArticle").textContent, ANALYSIS.summary);
+});
+
+test("旧缓存里的章节摘要会直接拼成文章", async () => {
+  const legacy = {
+    chapters: [{ summary: "第一段。" }, { summary: "第二段。" }],
+    keyQuotes: [],
+  };
+  const ctx = createContext({ transcript: transcriptResult({ analysis: legacy }) });
+  ctx.state.bvid = "BV1xx411c7mD";
+
+  await ctx.loadTranscript();
+
+  assert.equal(ctx.el("overviewArticle").textContent, "第一段。\n\n第二段。");
 });
 
 test("没有概览时保持空态，不会摆出一个空壳", async () => {

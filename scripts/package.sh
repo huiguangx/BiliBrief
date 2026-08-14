@@ -29,7 +29,7 @@ FILES=(
 DIRS=(lib prompts)
 
 version=$(node -p "require('./manifest.json').version")
-out="dist/digest-for-bilibili-${version}.zip"
+out="dist/bilibrief-${version}.zip"
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT

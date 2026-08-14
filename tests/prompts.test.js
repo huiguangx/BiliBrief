@@ -19,7 +19,6 @@ const PROMPTS = {
     startFormatted: "0:00",
     minTimestampSeconds: 0,
     durationFormatted: "10:00",
-    lateThreshold: "7:30",
     maxTimestampSeconds: 600,
     videoTitle: "测试标题",
     ownerName: "测试 UP",
@@ -52,7 +51,7 @@ const PROMPTS = {
   },
 };
 
-// 形如 {videoTitle} 的占位符。提示词里的 JSON 示例都以引号开头（{"chapters"），不会误伤。
+// 形如 {videoTitle} 的占位符。提示词里的 JSON 示例都以引号开头（{"summary"），不会误伤。
 const PLACEHOLDER = /\{[A-Za-z][A-Za-z0-9_]*\}/;
 
 for (const [file, variables] of Object.entries(PROMPTS)) {

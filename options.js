@@ -1,5 +1,5 @@
 /**
- * Bilibili Digest — 设置页（BYOK）。密钥只写 chrome.storage.local，
+ * BiliBrief — 设置页（BYOK）。密钥只写 chrome.storage.local，
  * 只发往用户自己填的地址；字幕功能不依赖这里的任何配置。
  * host 权限也在这里申请：chrome.permissions.request 必须在用户手势里调用。
  */

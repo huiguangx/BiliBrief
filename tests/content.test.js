@@ -223,11 +223,11 @@ test("所有候选容器都抱着 <video> 时，宁可不挂浮动按钮", async
   assert.equal(dom.document.getElementById(NOTE_ID), null, "没有安全的落点就不挂");
   assert.ok(
     toolbar.children.some((child) => child.id === DIGEST_ID),
-    "Digest 按钮在工具栏里，不受浮动容器缺失的影响",
+    "BiliBrief 按钮在工具栏里，不受浮动容器缺失的影响",
   );
 });
 
-test("工具栏存在时 Digest 按钮进工具栏，笔记按钮进播放器浮层", async () => {
+test("工具栏存在时 BiliBrief 按钮进工具栏，笔记按钮进播放器浮层", async () => {
   const dom = createDom();
   const toolbar = dom.register(".video-toolbar-left");
   const player = dom.register("#bilibili-player");
@@ -281,7 +281,7 @@ test("按钮被重渲染删掉后，定时自查会补回来", async () => {
  * 用户手势里。手势能否随消息传过来，Chrome 认，Edge 不一定认。被拒绝时按钮必须
  * 说点什么——一个点了毫无反应的按钮，用户只会当扩展坏了。
  */
-test("侧边栏打不开时，Digest 按钮把人指向工具栏图标", async () => {
+test("侧边栏打不开时，BiliBrief 按钮把人指向工具栏图标", async () => {
   const dom = createDom();
   const toolbar = dom.register(".video-toolbar-left");
   dom.register("#bilibili-player");
@@ -311,7 +311,7 @@ test("侧边栏正常打开时按钮不多话", async () => {
   await settle();
 
   // 每次点都跳一句提示，等于狼来了，真出问题时没人看。
-  assert.equal(button.textContent, "Digest");
+  assert.equal(button.textContent, "BiliBrief");
 });
 
 test("不是播放页时什么都不注入", async () => {

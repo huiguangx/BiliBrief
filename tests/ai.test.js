@@ -95,14 +95,10 @@ test("完全不是 JSON 时才抛错", () => {
 // 概览校验
 // ============================================================
 
-test("丢弃超出视频时长的时间戳", () => {
+test("保留摘要正文，并丢弃超出视频时长的金句", () => {
   const result = AI.validateAnalysis(
     {
-      chapters: [
-        { title: "开场", timestampSeconds: 0 },
-        { title: "越界", timestampSeconds: 99999 },
-        { title: "结尾", timestampSeconds: 100 },
-      ],
+      summary: "  一篇摘要  ",
       keyQuotes: [
         { quote: "有效", timestampSeconds: 50 },
         { quote: "越界", timestampSeconds: 500 },
@@ -111,10 +107,7 @@ test("丢弃超出视频时长的时间戳", () => {
     120,
   );
 
-  assert.deepEqual(
-    result.chapters.map((c) => c.title),
-    ["开场", "结尾"],
-  );
+  assert.equal(result.summary, "一篇摘要");
   assert.equal(result.keyQuotes.length, 1);
 });
 
@@ -125,70 +118,68 @@ test("上游的 keyMoments 数据链已砍掉：即使模型输出了也不透�
   assert.equal("keyMoments" in result, false);
 });
 
-test("显示用时间戳由校验过的秒数反推，不采信模型给的字符串", () => {
+test("金句显示时间戳由校验过的秒数反推，不采信模型给的字符串", () => {
   const result = AI.validateAnalysis(
-    { chapters: [{ title: "章", timestampSeconds: 95, timestamp: "9:99" }] },
+    { keyQuotes: [{ quote: "金句", timestampSeconds: 95, timestamp: "9:99" }] },
     600,
   );
-  assert.equal(result.chapters[0].timestamp, "1:35");
+  assert.equal(result.keyQuotes[0].timestamp, "1:35");
 });
 
-test("按时间戳升序排列，不管模型给的顺序", () => {
+test("金句按时间戳升序排列，不管模型给的顺序", () => {
   const result = AI.validateAnalysis(
     {
-      chapters: [
-        { title: "第三", timestampSeconds: 300 },
-        { title: "第一", timestampSeconds: 10 },
-        { title: "第二", timestampSeconds: 100 },
+      keyQuotes: [
+        { quote: "第三", timestampSeconds: 300 },
+        { quote: "第一", timestampSeconds: 10 },
+        { quote: "第二", timestampSeconds: 100 },
       ],
     },
     600,
   );
   assert.deepEqual(
-    result.chapters.map((c) => c.title),
+    result.keyQuotes.map((quote) => quote.quote),
     ["第一", "第二", "第三"],
   );
 });
 
-test("缺标题、缺秒数、类型不对的条目一律丢掉", () => {
+test("缺正文、缺秒数、类型不对的金句一律丢掉", () => {
   const result = AI.validateAnalysis(
     {
-      chapters: [
-        { title: "", timestampSeconds: 10 },
-        { title: "没有秒数" },
-        { title: "秒数不是数字", timestampSeconds: "abc" },
-        { title: "正常", timestampSeconds: 10 },
+      keyQuotes: [
+        { quote: "", timestampSeconds: 10 },
+        { quote: "没有秒数" },
+        { quote: "秒数不是数字", timestampSeconds: "abc" },
+        { quote: 123, timestampSeconds: 10 },
+        { quote: "正常", timestampSeconds: 10 },
       ],
-      keyQuotes: [{ quote: 123, timestampSeconds: 10 }],
     },
     600,
   );
-  assert.equal(result.chapters.length, 1);
-  assert.equal(result.keyQuotes.length, 0);
+  assert.deepEqual(result.keyQuotes.map((quote) => quote.quote), ["正常"]);
 });
 
 test("字段完全缺失或畸形时返回空结构而不是抛错", () => {
   assert.deepEqual(AI.validateAnalysis(null, 100), {
-    chapters: [],
+    summary: "",
     keyQuotes: [],
   });
-  assert.deepEqual(AI.validateAnalysis({ chapters: "不是数组" }, 100).chapters, []);
+  assert.deepEqual(AI.validateAnalysis({ summary: 123 }, 100).summary, "");
 });
 
-test("超长文本被截断，条目数量有上限", () => {
+test("超长摘要被截断，金句数量有上限", () => {
   const result = AI.validateAnalysis(
     {
-      chapters: Array.from({ length: 150 }, (_, i) => ({
-        title: "标".repeat(400),
-        summary: "摘".repeat(2000),
+      summary: "摘".repeat(40000),
+      keyQuotes: Array.from({ length: 100 }, (_, i) => ({
+        quote: `金句${i}`,
         timestampSeconds: i,
       })),
     },
     600,
   );
-  assert.equal(result.chapters.length, 100);
-  assert.equal(result.chapters[0].title.length, 300);
-  assert.equal(result.chapters[0].summary.length, 1500);
+  assert.equal(result.summary.length, 30000);
+  assert.equal(result.keyQuotes.length, 50);
 });
 
 // ============================================================
@@ -206,11 +197,6 @@ test("时长取元数据与字幕末尾时间戳里的较大值", () => {
   // 元数据更大时以元数据为准
   const fromMetadata = AI.analysisTimingVariables(transcript, 1200);
   assert.equal(fromMetadata.maxTimestampSeconds, 1200);
-});
-
-test("lateThreshold 落在 75% 处，用来逼模型覆盖后半段", () => {
-  const timing = AI.analysisTimingVariables("[0:00] 开头", 400);
-  assert.equal(timing.lateThreshold, "5:00");
 });
 
 test("没有字幕也没有时长时不会崩", () => {
@@ -308,10 +294,6 @@ test("关掉重叠就没有前情，老行为原样保留", () => {
 test("分块时丢弃早于本块起点的时间戳，前情不归本块认领", () => {
   const result = AI.validateAnalysis(
     {
-      chapters: [
-        { title: "前情里的一章", timestampSeconds: 100 },
-        { title: "本块的一章", timestampSeconds: 400 },
-      ],
       keyQuotes: [
         { quote: "前情里的金句", timestampSeconds: 120 },
         { quote: "本块的金句", timestampSeconds: 500 },
@@ -319,10 +301,6 @@ test("分块时丢弃早于本块起点的时间戳，前情不归本块认领",
     },
     900,
     300,
-  );
-  assert.deepEqual(
-    result.chapters.map((chapter) => chapter.title),
-    ["本块的一章"],
   );
   assert.deepEqual(
     result.keyQuotes.map((quote) => quote.quote),
@@ -334,55 +312,52 @@ test("分块时丢弃早于本块起点的时间戳，前情不归本块认领",
 // 概览合并
 // ============================================================
 
-test("合并多块结果并按时间排序", () => {
+test("按块顺序合并正文，并按时间排序金句", () => {
   const merged = AI.mergeAnalyses(
     [
       {
-        chapters: [{ title: "第二块的章", timestampSeconds: 300, timestamp: "5:00" }],
-        keyQuotes: [{ quote: "后面的金句", timestampSeconds: 320, timestamp: "5:20" }],
+        summary: "第一段正文。",
+        keyQuotes: [{ quote: "后面的金句", timestampSeconds: 320 }],
       },
       {
-        chapters: [{ title: "第一块的章", timestampSeconds: 10, timestamp: "0:10" }],
-        keyQuotes: [{ quote: "前面的金句", timestampSeconds: 20, timestamp: "0:20" }],
+        summary: "第二段正文。",
+        keyQuotes: [{ quote: "前面的金句", timestampSeconds: 20 }],
       },
     ],
     600,
   );
 
-  assert.deepEqual(
-    merged.chapters.map((c) => c.title),
-    ["第一块的章", "第二块的章"],
-  );
+  assert.equal(merged.summary, "第一段正文。\n\n第二段正文。");
   assert.deepEqual(
     merged.keyQuotes.map((q) => q.quote),
     ["前面的金句", "后面的金句"],
   );
 });
 
-test("块边界产生的重复章节与重复金句被去掉", () => {
+test("块边界产生的重复金句被去掉", () => {
   const merged = AI.mergeAnalyses(
     [
       {
-        chapters: [{ title: "边界章节", timestampSeconds: 100, timestamp: "1:40" }],
-        keyQuotes: [{ quote: "同一句话", timestampSeconds: 100, timestamp: "1:40" }],
+        summary: "第一段",
+        keyQuotes: [{ quote: "同一句话", timestampSeconds: 100 }],
       },
       {
-        chapters: [{ title: "边界章节（重复）", timestampSeconds: 100, timestamp: "1:40" }],
-        keyQuotes: [{ quote: "同一句话", timestampSeconds: 105, timestamp: "1:45" }],
+        summary: "第二段",
+        keyQuotes: [{ quote: "同一句话", timestampSeconds: 105 }],
       },
     ],
     600,
   );
-  assert.equal(merged.chapters.length, 1);
   assert.equal(merged.keyQuotes.length, 1);
 });
 
-test("合并时仍然剔除超出视频时长的条目", () => {
+test("合并时仍然剔除超出视频时长的金句", () => {
   const merged = AI.mergeAnalyses(
-    [{ chapters: [{ title: "越界", timestampSeconds: 9999, timestamp: "166:39" }] }],
+    [{ summary: "正文", keyQuotes: [{ quote: "越界", timestampSeconds: 9999 }] }],
     600,
   );
-  assert.equal(merged.chapters.length, 0);
+  assert.equal(merged.summary, "正文");
+  assert.equal(merged.keyQuotes.length, 0);
 });
 
 test("部分块为空或畸形时，合并仍然产出其余块的结果", () => {
@@ -390,13 +365,13 @@ test("部分块为空或畸形时，合并仍然产出其余块的结果", () =>
     [
       null,
       {},
-      { chapters: [{ title: "唯一有效的章", timestampSeconds: 10, timestamp: "0:10" }] },
+      { summary: "唯一有效的正文" },
     ],
     600,
   );
-  assert.equal(merged.chapters.length, 1);
-  assert.deepEqual(AI.mergeAnalyses([], 600).chapters, []);
-  assert.deepEqual(AI.mergeAnalyses(null, 600).chapters, []);
+  assert.equal(merged.summary, "唯一有效的正文");
+  assert.equal(AI.mergeAnalyses([], 600).summary, "");
+  assert.equal(AI.mergeAnalyses(null, 600).summary, "");
 });
 
 // ============================================================

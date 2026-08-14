@@ -1,5 +1,5 @@
 /**
- * Bilibili Digest — service worker（MV3）：
+ * BiliBrief — service worker（MV3）：
  * 消息中转、字幕获取（WBI 签名）、LLM 调用、侧边栏按 tab 启用。
  */
 
@@ -32,7 +32,7 @@ const MAX_NOTES = 100;
 chrome.storage.local
   .setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })
   .catch((error) =>
-    console.warn("[Bilibili Digest] 无法限制存储访问级别：", error),
+    console.warn("[BiliBrief] 无法限制存储访问级别：", error),
   );
 
 async function getSettings() {
@@ -58,7 +58,7 @@ async function getSettings() {
 chrome.sidePanel
   .setPanelBehavior({ openPanelOnActionClick: true })
   .catch((error) =>
-    console.warn("[Bilibili Digest] 无法设置侧边栏点击行为：", error),
+    console.warn("[BiliBrief] 无法设置侧边栏点击行为：", error),
   );
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
@@ -66,7 +66,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 });
 
 /**
- * 播放页上那个注入的 Digest 按钮走这条路。手势能否从内容脚本的消息传递到这里，
+ * 播放页上那个注入的 BiliBrief 按钮走这条路。手势能否从内容脚本的消息传递到这里，
  * Chrome 认，Edge 不一定认。被拒绝时如实回话，让页面上的按钮改口引导用户去点
  * 工具栏图标——那条路由浏览器自己处理，一定有效。
  */
@@ -77,7 +77,7 @@ async function handleOpenSidePanel(tab) {
     // 传 windowId 而不是 tabId：侧边栏是窗口级的，没有按标签页区分的路径。
     await chrome.sidePanel.open({ windowId: tab.windowId });
   } catch (error) {
-    console.warn("[Bilibili Digest] 打开侧边栏被拒绝：", error);
+    console.warn("[BiliBrief] 打开侧边栏被拒绝：", error);
     return { success: false, needsToolbarClick: true };
   }
 
@@ -220,7 +220,7 @@ async function handleFetchTranscript(bvidInput, { page = 1, forceRefresh = false
   if (!forceRefresh) {
     const cached = await BILI_CACHE.load(bvid, { page: pageNumber });
     if (cached?.transcript?.length) {
-      debugLog("[Bilibili Digest] 命中字幕缓存：", bvid);
+      debugLog("[BiliBrief] 命中字幕缓存：", bvid);
       // 标志放在展开之后：旧版本写进缓存的脏标志不能盖过本次的真实值。
       return { ...cached, success: true, fromCache: true };
     }
@@ -278,7 +278,7 @@ async function handleFetchTranscript(bvidInput, { page = 1, forceRefresh = false
     await BILI_CACHE.save(bvid, result, { page: pageNumber });
     return { ...result, success: true, fromCache: false };
   } catch (error) {
-    console.error("[Bilibili Digest] 字幕获取失败：", error);
+    console.error("[BiliBrief] 字幕获取失败：", error);
     return {
       success: false,
       error: error.code || "TRANSCRIPT_FETCH_FAILED",
@@ -365,7 +365,7 @@ async function requestAiCompletion({
     diagnosis = BILI_AI_PROVIDER.diagnoseEmptyResponse(settings.protocol, data);
 
     if (format && diagnosis.retryWithoutJsonMode) {
-      debugLog("[Bilibili Digest] JSON 模式返回空，脱掉 response_format 重试");
+      debugLog("[BiliBrief] JSON 模式返回空，脱掉 response_format 重试");
       format = null;
       continue;
     }
@@ -373,7 +373,7 @@ async function requestAiCompletion({
     // 预算被吃光了就加码重试——max_tokens 按实际生成计费，加码不额外花钱。
     if (diagnosis.retryWithMoreTokens && tokens < MAX_OUTPUT_TOKENS) {
       tokens = Math.min(tokens * 4, MAX_OUTPUT_TOKENS);
-      debugLog("[Bilibili Digest] 输出被截断，放大预算重试：", tokens);
+      debugLog("[BiliBrief] 输出被截断，放大预算重试：", tokens);
       continue;
     }
 
@@ -598,7 +598,7 @@ async function handleAnalyzeTranscript(bvidInput, { page = 1, forceRefresh = fal
       chunks[chunks.length - 1].endSeconds,
     );
 
-    debugLog(`[Bilibili Digest] 概览分 ${chunks.length} 块，并发 ${settings.aiConcurrency}`);
+    debugLog(`[BiliBrief] 概览分 ${chunks.length} 块，并发 ${settings.aiConcurrency}`);
     reportProgress("analysis", 0, chunks.length);
 
     const analyzeOne = (chunk) => analyzeChunk(chunk, chunks.length, common);
@@ -614,7 +614,7 @@ async function handleAnalyzeTranscript(bvidInput, { page = 1, forceRefresh = fal
       .map((result, index) => (result.status === "rejected" ? index : -1))
       .filter((index) => index >= 0);
     if (failedIndexes.length && failedIndexes.length < chunks.length) {
-      debugLog(`[Bilibili Digest] ${failedIndexes.length} 块失败，自动补一轮`);
+      debugLog(`[BiliBrief] ${failedIndexes.length} 块失败，自动补一轮`);
       const retried = await BILI_CONCURRENCY.mapWithConcurrency(
         failedIndexes.map((index) => chunks[index]),
         settings.aiConcurrency,
@@ -636,11 +636,11 @@ async function handleAnalyzeTranscript(bvidInput, { page = 1, forceRefresh = fal
     }
 
     const analysis = BILI_AI.mergeAnalyses(parts, totalDuration);
-    if (!analysis.chapters.length && !analysis.keyQuotes.length) {
+    if (!analysis.summary && !analysis.keyQuotes.length) {
       return {
         success: false,
         error: "EMPTY_ANALYSIS",
-        message: "模型没有产出有效的章节或金句，请重试。",
+        message: "模型没有产出有效的摘要或金句，请重试。",
       };
     }
 
@@ -660,7 +660,7 @@ async function handleAnalyzeTranscript(bvidInput, { page = 1, forceRefresh = fal
       failedChunks: failures.length,
     };
   } catch (error) {
-    console.error("[Bilibili Digest] 概览生成失败：", error);
+    console.error("[BiliBrief] 概览生成失败：", error);
     return aiErrorResponse(error);
   }
 }
@@ -673,12 +673,12 @@ async function analyzeChunk(chunk, chunkCount, common) {
       ? `注意：这是长视频切分后的第 ${chunk.index + 1} / ${chunkCount} 段，` +
         `覆盖 ${BILI_TRANSCRIPT.formatTimestamp(chunk.startSeconds)} 到 ` +
         `${BILI_TRANSCRIPT.formatTimestamp(chunk.endSeconds)}。` +
-        `只为这一段产出章节与金句，不要涉及其它时间段。`
+        `只总结这一段，不要涉及其它时间段。`
       : "";
 
-  // 前情只喂给模型当上下文，产出仍限定在本块区间内，靠 minTimestampSeconds 兜底。
+  // 前情只喂给模型当上下文，产出仍限定在本块区间内。
   const contextNote = chunk.contextText
-    ? `\n前情回顾（上一段的结尾，只用来理解本段承接什么，不要为它开章节或挑金句）：\n${chunk.contextText}\n`
+    ? `\n前情回顾（上一段的结尾，只用来理解承接关系，不要重复总结或从中挑金句）：\n${chunk.contextText}\n`
     : "";
 
   const variables = {
@@ -836,7 +836,7 @@ async function handleSegmentRewrite(kind, bvidInput, { page = 1, segmentIds = []
 
     const { accepted, rejected } = align(BILI_AI.parseLooseJson(text), todo);
     if (rejected.length) {
-      debugLog(`[Bilibili Digest] ${task.label}丢弃的条目：`, rejected);
+      debugLog(`[BiliBrief] ${task.label}丢弃的条目：`, rejected);
     }
 
     // 这些批次是并发跑的，读—改—写要走串行队列，否则会互相覆盖。
@@ -855,7 +855,7 @@ async function handleSegmentRewrite(kind, bvidInput, { page = 1, segmentIds = []
     }
     return { success: true, fromCache: false, [task.cacheKey]: response, rejected };
   } catch (error) {
-    console.error(`[Bilibili Digest] ${task.label}失败：`, error);
+    console.error(`[BiliBrief] ${task.label}失败：`, error);
     return aiErrorResponse(error);
   }
 }
@@ -895,7 +895,7 @@ async function handleExplainSelection(selectedText, transcriptContext, videoTitl
     });
     return { success: true, explanation: explanation.trim() };
   } catch (error) {
-    console.error("[Bilibili Digest] 划词解释失败：", error);
+    console.error("[BiliBrief] 划词解释失败：", error);
     return aiErrorResponse(error);
   }
 }
@@ -948,7 +948,7 @@ async function polishNoteText(context, videoTitle) {
     return null;
   } catch (error) {
     // 润色失败不该让笔记丢掉，原始文本已经在库里了。
-    console.warn("[Bilibili Digest] 笔记润色失败，保留原始字幕：", error.message);
+    console.warn("[BiliBrief] 笔记润色失败，保留原始字幕：", error.message);
     return null;
   }
 }

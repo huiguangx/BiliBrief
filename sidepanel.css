@@ -1,4 +1,4 @@
-/* Bilibili Digest — 侧边栏样式。强调色沿用 B 站粉，跟随系统深色模式。 */
+/* BiliBrief — 侧边栏样式。强调色沿用 B 站粉，跟随系统深色模式。 */
 
 :root {
   --accent: #fb7299;
@@ -494,13 +494,11 @@ body {
 
 /* ---------- 概览 ---------- */
 
-.chapter-list,
 .quote-list,
 .notes-list {
   padding: 0 14px 8px;
 }
 
-.chapter,
 .quote,
 .note {
   padding: 10px 12px;
@@ -510,13 +508,17 @@ body {
   border-radius: 8px;
 }
 
-.chapter {
-  cursor: pointer;
-}
-
-.chapter:hover,
 .quote:hover {
   border-color: var(--accent);
+}
+
+.overview-article {
+  padding: 0 16px 14px;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .entry-head {

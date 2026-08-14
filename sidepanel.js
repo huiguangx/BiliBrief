@@ -1,5 +1,5 @@
 /**
- * Bilibili Digest — 侧边栏：字幕 / 概览 / 笔记三个标签页。
+ * BiliBrief — 侧边栏：字幕 / 概览 / 笔记三个标签页。
  *
  * 字幕区三视图（原文 / 译文 / 双语）人人都有，翻译方向由字幕语种决定；
  * 「顺句」只给中文字幕，且与三视图可叠加（开着顺句时原文指顺句稿）。
@@ -708,7 +708,7 @@ async function runRewrite(kind, run) {
 
 const OVERVIEW_EMPTY_TITLE = "生成 AI 概览";
 const OVERVIEW_EMPTY_TEXT =
-  "把整段字幕交给大模型，产出覆盖全片的章节和 3-5 条金句。需要先在设置页配置 AI 服务。";
+  "把整段字幕交给大模型，整理成一篇覆盖全片的摘要文章和 3-5 条金句。需要先在设置页配置 AI 服务。";
 
 function resetOverview() {
   state.analysis = null;
@@ -770,41 +770,21 @@ async function analyze({ force = false } = {}) {
 }
 
 function renderAnalysis(analysis, fromCache, { failedChunks = 0 } = {}) {
-  const parts = [
-    `${analysis.chapters.length} 章节`,
-    `${analysis.keyQuotes.length} 金句`,
-  ];
+  // 旧缓存还是章节结构，直接拼正文即可，不值得为一次性迁移再改缓存格式。
+  const summary =
+    typeof analysis.summary === "string"
+      ? analysis.summary
+      : (analysis.chapters || [])
+          .map((chapter) => chapter.summary)
+          .filter(Boolean)
+          .join("\n\n");
+  const parts = ["摘要文章", `${analysis.keyQuotes.length} 金句`];
   if (fromCache) parts.push("缓存");
   // 部分块失败时结果是不完整的，必须让用户知道，否则他会以为这就是全片概览。
   if (failedChunks) parts.push(`${failedChunks} 块失败，结果不完整`);
   el("overviewMeta").textContent = parts.join(" · ");
 
-  const chapters = el("chapterList");
-  chapters.textContent = "";
-  for (const chapter of analysis.chapters) {
-    const card = document.createElement("div");
-    card.className = "chapter";
-
-    const head = document.createElement("div");
-    head.className = "entry-head";
-    const time = document.createElement("span");
-    time.className = "entry-time";
-    time.textContent = chapter.timestamp;
-    const title = document.createElement("span");
-    title.className = "entry-title";
-    title.textContent = chapter.title;
-    head.append(time, title);
-
-    const summary = document.createElement("p");
-    summary.className = "entry-text";
-    summary.textContent = chapter.summary;
-
-    card.append(head, summary);
-    card.addEventListener("click", (event) =>
-      onEntryClick(event, chapter.timestampSeconds),
-    );
-    chapters.appendChild(card);
-  }
+  el("overviewArticle").textContent = summary;
 
   const quotes = el("quoteList");
   quotes.textContent = "";
